@@ -1,0 +1,130 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum TipoFundo {
+  seguranca
+  saude
+  transito
+}
+
+enum StatusColeta {
+  pendente
+  em_execucao
+  concluida
+  erro
+}
+
+enum TipoAnomalia {
+  inconsistencia
+  gasto_suspeito
+  variacao_abrupta
+  duplicidade
+}
+
+model Fundo {
+  id        String   @id @default(uuid())
+  tipo      TipoFundo
+  nome      String
+  fonteUrl  String?  @map("fonte_url")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  coletas Coleta[]
+
+  @@unique([tipo, nome])
+  @@map("fundo")
+}
+
+model Coleta {
+  id                   String       @id @default(uuid())
+  fundoId              String       @map("fundo_id")
+  executadaEm          DateTime     @default(now()) @map("executada_em")
+  status               StatusColeta @default(pendente)
+  registrosProcessados  Int          @default(0) @map("registros_processados")
+  erroMensagem         String?      @map("erro_mensagem")
+  createdAt            DateTime     @default(now()) @map("created_at")
+  updatedAt            DateTime     @updatedAt @map("updated_at")
+
+  fundo      Fundo       @relation(fields: [fundoId], references: [id], onDelete: Cascade)
+  despesas   Despesa[]
+  anomalias  Anomalia[]
+
+  @@index([fundoId])
+  @@index([executadaEm(sort: Desc)])
+  @@index([status])
+  @@map("coleta")
+}
+
+model Despesa {
+  id          String   @id @default(uuid())
+  coletaId    String   @map("coleta_id")
+  valor       Decimal  @db.Decimal(18, 2)
+  data        DateTime @db.Date
+  descricao   String?  @db.Text
+  codigoEmpenho String? @map("codigo_empenho")
+  metadata    Json     @default("{}")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  coleta Coleta @relation(fields: [coletaId], references: [id], onDelete: Cascade)
+
+  @@index([coletaId])
+  @@index([data])
+  @@index([valor])
+  @@map("despesa")
+}
+
+model Anomalia {
+  id        String      @id @default(uuid())
+  coletaId  String      @map("coleta_id")
+  tipo      TipoAnomalia
+  descricao String      @db.Text
+  detalhes  Json        @default("{}")
+  severidade String     @default("media")
+  createdAt DateTime    @default(now()) @map("created_at")
+
+  coleta  Coleta   @relation(fields: [coletaId], references: [id], onDelete: Cascade)
+  alertas Alerta[]
+
+  @@index([coletaId])
+  @@index([tipo])
+  @@index([createdAt(sort: Desc)])
+  @@map("anomalia")
+}
+
+model Usuario {
+  id         String   @id @default(uuid())
+  email      String   @unique
+  senhaHash  String   @map("senha_hash")
+  nome       String?
+  ativo      Boolean  @default(true)
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  alertas Alerta[]
+
+  @@index([email])
+  @@map("usuario")
+}
+
+model Alerta {
+  id         String    @id @default(uuid())
+  usuarioId  String?   @map("usuario_id")
+  anomaliaId String    @map("anomalia_id")
+  canal      String
+  enviadoEm  DateTime? @map("enviado_em")
+  status     String    @default("pendente")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  usuario  Usuario?  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  anomalia Anomalia  @relation(fields: [anomaliaId], references: [id], onDelete: Cascade)
+
+  @@index([usuarioId])
+  @@index([anomaliaId])
+  @@map("alerta")
+}

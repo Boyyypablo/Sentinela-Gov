@@ -1,0 +1,23 @@
+# FastAPI & Server
+fastapi>=0.109.2
+uvicorn[standard]>=0.27.1
+
+# Data processing (pandas/polars removidos - exigem compilador C no Windows)
+# Use Python 3.11 ou 3.12 para instalar: pip install pandas polars
+
+# Database
+sqlalchemy[asyncio]>=2.0.25
+asyncpg>=0.29.0
+
+# Celery & Redis
+celery[redis]>=5.3.6
+redis>=5.0.1
+
+# Validation & HTTP (versões mais recentes têm wheels para Python 3.14)
+pydantic>=2.10.0
+pydantic-settings>=2.6.0
+httpx>=0.26.0
+
+# Utils
+python-dotenv>=1.0.1
+tenacity>=8.2.3

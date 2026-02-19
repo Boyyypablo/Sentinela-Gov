@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: sentinela-config
+  namespace: sentinela-gov
+data:
+  NODE_ENV: "production"
+  API_PORT: "3000"
+  ETL_PORT: "8000"
+  API_URL: "https://sentinela.example.com/api"

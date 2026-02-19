@@ -1,0 +1,51 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sentinela-celery-worker
+  namespace: sentinela-gov
+  labels:
+    app: sentinela-celery-worker
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: sentinela-celery-worker
+  template:
+    metadata:
+      labels:
+        app: sentinela-celery-worker
+    spec:
+      containers:
+        - name: worker
+          image: sentinela-gov-etl:latest
+          command: ["celery", "-A", "app.tasks.celery_app", "worker", "-l", "info", "-c", "4"]
+          envFrom:
+            - secretRef:
+                name: sentinela-secrets
+          resources:
+            requests:
+              memory: "512Mi"
+              cpu: "250m"
+            limits:
+              memory: "2Gi"
+              cpu: "1000m"
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: sentinela-celery-worker-hpa
+  namespace: sentinela-gov
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: sentinela-celery-worker
+  minReplicas: 2
+  maxReplicas: 10
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 75
